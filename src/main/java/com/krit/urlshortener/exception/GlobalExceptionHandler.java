@@ -44,6 +44,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Alias already taken", ex.getMessage());
     }
 
+    // 404: this code never existed
+    @ExceptionHandler(ShortUrlNotFoundException.class)
+    public ProblemDetail handleNotFound(ShortUrlNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Short link not found", ex.getMessage());
+    }
+
+    // 410: it existed, but it is finished
+    @ExceptionHandler(ShortUrlGoneException.class)
+    public ProblemDetail handleGone(ShortUrlGoneException ex) {
+        return problem(HttpStatus.GONE, "Short link no longer available", ex.getMessage());
+    }
+
     // 500: log the details, never send them to the client
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {

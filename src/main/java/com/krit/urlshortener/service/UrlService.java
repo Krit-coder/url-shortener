@@ -6,6 +6,7 @@ import com.krit.urlshortener.dto.ShortUrlResponse;
 import com.krit.urlshortener.entity.ShortUrl;
 import com.krit.urlshortener.exception.AliasAlreadyTakenException;
 import com.krit.urlshortener.exception.InvalidUrlRequestException;
+import com.krit.urlshortener.exception.ShortUrlNotFoundException;
 import com.krit.urlshortener.repository.ShortUrlRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Set;
 
@@ -28,6 +31,7 @@ public class UrlService {
     private final ShortUrlRepository repository;
     private final ShortCodeGenerator codeGenerator;
     private final AppProperties appProperties;
+    private final Clock clock;
 
     @Transactional
     public ShortUrlResponse create(CreateUrlRequest request) {
@@ -39,6 +43,13 @@ public class UrlService {
             url.assignCode(codeGenerator.generate(url.getId()));   // UPDATE runs at commit
         }
         return ShortUrlResponse.from(url, appProperties.baseUrl());
+    }
+
+    @Transactional
+    public void disable(String code) {
+        ShortUrl url = repository.findByCode(code)
+                .orElseThrow(() -> new ShortUrlNotFoundException(code));
+        url.disable(Instant.now(clock));                           // UPDATE runs at commit
     }
 
     private ShortUrl insert(CreateUrlRequest request) {

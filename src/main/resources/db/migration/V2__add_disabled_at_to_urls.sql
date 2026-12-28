@@ -1,0 +1,2 @@
+ALTER TABLE urls
+    ADD COLUMN disabled_at DATETIME(6) NULL;

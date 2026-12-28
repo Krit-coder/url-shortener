@@ -22,4 +22,10 @@ public class UrlController {
         ShortUrlResponse response = urlService.create(request);
         return ResponseEntity.created(URI.create(response.shortUrl())).body(response);   // 201 + Location
     }
+
+    @DeleteMapping("/{code}")
+    public ResponseEntity<Void> disable(@PathVariable String code) {
+        urlService.disable(code);
+        return ResponseEntity.noContent().build();                 // 204
+    }
 }

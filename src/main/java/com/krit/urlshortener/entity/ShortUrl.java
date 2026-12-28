@@ -31,6 +31,9 @@ public class ShortUrl {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "disabled_at")
+    private Instant disabledAt;
+
     // alias is null when we generate the code ourselves
     public static ShortUrl create(String longUrl, String alias, Instant expiresAt) {
         ShortUrl url = new ShortUrl();
@@ -45,5 +48,15 @@ public class ShortUrl {
             throw new IllegalStateException("Code is already set for url " + id);
         }
         this.code = code;
+    }
+    public boolean isActive(Instant now) {
+        return disabledAt == null && (expiresAt == null || now.isBefore(expiresAt));
+    }
+
+    // Repeating the call keeps the first disabled time
+    public void disable(Instant now) {
+        if (disabledAt == null) {
+            disabledAt = now;
+        }
     }
 }
