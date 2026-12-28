@@ -1,5 +1,6 @@
 package com.krit.urlshortener.service;
 
+import com.krit.urlshortener.cache.UrlCache;
 import com.krit.urlshortener.entity.ShortUrl;
 import com.krit.urlshortener.exception.ShortUrlGoneException;
 import com.krit.urlshortener.exception.ShortUrlNotFoundException;
@@ -14,6 +15,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class RedirectServiceTest {
@@ -22,8 +24,9 @@ class RedirectServiceTest {
     private static final String LONG_URL = "https://example.com";
 
     private final ShortUrlRepository repository = mock(ShortUrlRepository.class);
+    private final UrlCache cache = mock(UrlCache.class);
     private final RedirectService service =
-            new RedirectService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+            new RedirectService(repository, cache, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void returnsLongUrlForActiveLink() {
@@ -57,5 +60,21 @@ class RedirectServiceTest {
 
     private void givenLink(ShortUrl url) {
         when(repository.findByCode("demo")).thenReturn(Optional.of(url));
+    }
+
+    @Test
+    void cacheHitNeverTouchesTheDatabase() {
+        when(cache.get("demo")).thenReturn(LONG_URL);
+
+        assertThat(service.resolve("demo")).isEqualTo(LONG_URL);
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void cachedTombstoneMeansGone() {
+        when(cache.get("demo")).thenReturn(UrlCache.GONE);
+
+        assertThatThrownBy(() -> service.resolve("demo")).isInstanceOf(ShortUrlGoneException.class);
+        verifyNoInteractions(repository);
     }
 }

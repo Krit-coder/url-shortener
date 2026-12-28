@@ -32,7 +32,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
   endpoint:
     health:
       show-details: always
@@ -40,3 +40,6 @@ management:
 
 app:
   base-url: http://localhost:8084
+  cache:
+    enabled: true
+    ttl: 10m

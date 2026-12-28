@@ -1,5 +1,6 @@
 package com.krit.urlshortener.service;
 
+import com.krit.urlshortener.cache.ShortUrlDisabledEvent;
 import com.krit.urlshortener.config.AppProperties;
 import com.krit.urlshortener.dto.CreateUrlRequest;
 import com.krit.urlshortener.dto.ShortUrlResponse;
@@ -9,6 +10,7 @@ import com.krit.urlshortener.exception.InvalidUrlRequestException;
 import com.krit.urlshortener.exception.ShortUrlNotFoundException;
 import com.krit.urlshortener.repository.ShortUrlRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,7 @@ public class UrlService {
     private final ShortCodeGenerator codeGenerator;
     private final AppProperties appProperties;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public ShortUrlResponse create(CreateUrlRequest request) {
@@ -50,6 +53,7 @@ public class UrlService {
         ShortUrl url = repository.findByCode(code)
                 .orElseThrow(() -> new ShortUrlNotFoundException(code));
         url.disable(Instant.now(clock));                           // UPDATE runs at commit
+        events.publishEvent(new ShortUrlDisabledEvent(code));      // handled after commit
     }
 
     private ShortUrl insert(CreateUrlRequest request) {
