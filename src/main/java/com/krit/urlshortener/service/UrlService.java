@@ -1,0 +1,75 @@
+package com.krit.urlshortener.service;
+
+import com.krit.urlshortener.config.AppProperties;
+import com.krit.urlshortener.dto.CreateUrlRequest;
+import com.krit.urlshortener.dto.ShortUrlResponse;
+import com.krit.urlshortener.entity.ShortUrl;
+import com.krit.urlshortener.exception.AliasAlreadyTakenException;
+import com.krit.urlshortener.exception.InvalidUrlRequestException;
+import com.krit.urlshortener.repository.ShortUrlRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Locale;
+import java.util.Set;
+
+@Service
+@RequiredArgsConstructor
+public class UrlService {
+
+    // Paths the app itself uses, now or later
+    private static final Set<String> RESERVED_ALIASES =
+            Set.of("api", "actuator", "error", "swagger-ui");
+
+    private final ShortUrlRepository repository;
+    private final ShortCodeGenerator codeGenerator;
+    private final AppProperties appProperties;
+
+    @Transactional
+    public ShortUrlResponse create(CreateUrlRequest request) {
+        requireWebUrl(request.longUrl());
+        requireNotReserved(request.alias());
+
+        ShortUrl url = insert(request);
+        if (url.getCode() == null) {
+            url.assignCode(codeGenerator.generate(url.getId()));   // UPDATE runs at commit
+        }
+        return ShortUrlResponse.from(url, appProperties.baseUrl());
+    }
+
+    private ShortUrl insert(CreateUrlRequest request) {
+        ShortUrl url = ShortUrl.create(request.longUrl(), request.alias(), request.expiresAt());
+        try {
+            return repository.saveAndFlush(url);                   // INSERT runs now
+        } catch (DataIntegrityViolationException ex) {
+            if (request.alias() == null) {
+                throw ex;                                          // not an alias problem
+            }
+            throw new AliasAlreadyTakenException(request.alias());
+        }
+    }
+
+    private void requireWebUrl(String longUrl) {
+        try {
+            URI uri = new URI(longUrl);
+            boolean web = "http".equalsIgnoreCase(uri.getScheme())
+                    || "https".equalsIgnoreCase(uri.getScheme());
+            if (web && uri.getHost() != null) {
+                return;
+            }
+        } catch (URISyntaxException ignored) {
+            // falls through to the same error
+        }
+        throw new InvalidUrlRequestException("longUrl must be a valid http or https URL");
+    }
+
+    private void requireNotReserved(String alias) {
+        if (alias != null && RESERVED_ALIASES.contains(alias.toLowerCase(Locale.ROOT))) {
+            throw new InvalidUrlRequestException("Alias '" + alias + "' is reserved");
+        }
+    }
+}
