@@ -27,7 +27,29 @@ flowchart LR
 ```
 
 ## Load test (k6)
-The scripts are in [`load-tests/`](load-tests/). Results will be added here from a recorded run.
+Measured on 31 Dec 2026 with everything (app, MySQL, Redis, k6) on one laptop.
+
+**Redirects**, 500 per second for 1 minute, 100,000 links, 90% of requests to 1,000 popular links:
+
+| | Cache off | Cache on |
+|---|---|---|
+| Database lookups per 100 redirects | 100 | **12.8** |
+| Median response | 1.59 ms | 1.12 ms |
+| p95 | 3.99 ms | 12.52 ms |
+| p99 | 20.22 ms | 72.96 ms |
+| Failed requests | 0 | 0 |
+
+The cache removed **87% of the database lookups**. It did not improve p95 or p99 in this run: MySQL still
+answers quickly at this load, and with one run each, the slowest requests depend on what else the laptop is doing.
+
+**Rate limiter**, limit = burst of 20, then 5 per second, for 30 seconds:
+
+| Caller | Sent | Allowed | Rejected (429) |
+|---|---|---|---|
+| 5x over its limit | 750 | **169** (theory: 170) | 581 |
+| Below its limit | 91 | 91 | **0** |
+
+The scripts are in [`load-tests/`](load-tests/).
 
 ## Tech stack
 Java 21, Spring Boot 4.2, MySQL 8.4, Flyway, Redis 8, Lua, Docker Compose, JUnit, Mockito,
