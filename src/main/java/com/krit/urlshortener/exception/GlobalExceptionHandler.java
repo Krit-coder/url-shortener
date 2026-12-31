@@ -38,6 +38,29 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", ex.getMessage());
     }
 
+    // 401: the client must say who it is
+    @ExceptionHandler(InvalidApiKeyException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidApiKey(InvalidApiKeyException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "ApiKey")
+                .body(problem(HttpStatus.UNAUTHORIZED, "Invalid API key", ex.getMessage()));
+    }
+
+    // 403: we know who it is, but the link isn't theirs
+    @ExceptionHandler(NotLinkOwnerException.class)
+    public ProblemDetail handleNotOwner(NotLinkOwnerException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Not your link", ex.getMessage());
+    }
+
+    // 429: Retry-After tells the client when to come back
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Rate limit exceeded",
+                        "Try again in " + ex.getRetryAfterSeconds() + " s"));
+    }
+
     // 409
     @ExceptionHandler(AliasAlreadyTakenException.class)
     public ProblemDetail handleAliasTaken(AliasAlreadyTakenException ex) {

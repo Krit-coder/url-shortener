@@ -43,3 +43,14 @@ app:
   cache:
     enabled: true
     ttl: 10m
+  rate-limit:
+    api:                    # per API key: a burst of 20, then 5 requests per second
+      capacity: 20
+      refill-tokens: 5
+      refill-period: 1s
+    key-creation:           # per IP address: 5 keys, then 1 per minute
+      capacity: 5
+      refill-tokens: 1
+      refill-period: 1m
+  analytics:
+    flush-interval: 10s     # stats can be this far behind

@@ -30,21 +30,21 @@ class RedirectServiceTest {
 
     @Test
     void returnsLongUrlForActiveLink() {
-        givenLink(ShortUrl.create(LONG_URL, "demo", NOW.plusSeconds(1)));
+        givenLink(ShortUrl.create(LONG_URL, "demo", NOW.plusSeconds(1), 1L));
 
         assertThat(service.resolve("demo")).isEqualTo(LONG_URL);
     }
 
     @Test
     void linkIsGoneAtTheExactExpiryMoment() {
-        givenLink(ShortUrl.create(LONG_URL, "demo", NOW));
+        givenLink(ShortUrl.create(LONG_URL, "demo", NOW, 1L));
 
         assertThatThrownBy(() -> service.resolve("demo")).isInstanceOf(ShortUrlGoneException.class);
     }
 
     @Test
     void disabledLinkIsGone() {
-        ShortUrl url = ShortUrl.create(LONG_URL, "demo", null);
+        ShortUrl url = ShortUrl.create(LONG_URL, "demo", null, 1L);
         url.disable(NOW.minusSeconds(60));
         givenLink(url);
 

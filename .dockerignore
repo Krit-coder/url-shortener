@@ -1,0 +1,7 @@
+target
+.idea
+.git
+.github
+.env
+load-tests
+*.md

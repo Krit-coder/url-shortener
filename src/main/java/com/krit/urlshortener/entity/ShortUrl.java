@@ -24,6 +24,10 @@ public class ShortUrl {
     @Column(name = "long_url", nullable = false, length = 2048)
     private String longUrl;
 
+    // The API key that created the link; null for links older than API keys
+    @Column(name = "owner_id", updatable = false)
+    private Long ownerId;
+
     @Column(name = "expires_at")
     private Instant expiresAt;
 
@@ -35,11 +39,12 @@ public class ShortUrl {
     private Instant disabledAt;
 
     // alias is null when we generate the code ourselves
-    public static ShortUrl create(String longUrl, String alias, Instant expiresAt) {
+    public static ShortUrl create(String longUrl, String alias, Instant expiresAt, Long ownerId) {
         ShortUrl url = new ShortUrl();
         url.longUrl = longUrl;
         url.code = alias;
         url.expiresAt = expiresAt;
+        url.ownerId = ownerId;
         return url;
     }
 
@@ -49,6 +54,11 @@ public class ShortUrl {
         }
         this.code = code;
     }
+
+    public boolean isOwnedBy(Long apiKeyId) {
+        return ownerId != null && ownerId.equals(apiKeyId);
+    }
+
     public boolean isActive(Instant now) {
         return disabledAt == null && (expiresAt == null || now.isBefore(expiresAt));
     }

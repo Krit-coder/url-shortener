@@ -1,14 +1,14 @@
 package com.krit.urlshortener;
 
+import com.krit.urlshortener.auth.ApiKeyService;
 import com.krit.urlshortener.cache.UrlCache;
 import com.krit.urlshortener.dto.CreateUrlRequest;
 import com.krit.urlshortener.exception.ShortUrlGoneException;
 import com.krit.urlshortener.service.RedirectService;
 import com.krit.urlshortener.service.UrlService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Instant;
@@ -16,8 +16,7 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
+@IntegrationTest
 class RedirectCacheIntegrationTest {
 
     private static final String LONG_URL = "https://example.com";
@@ -26,6 +25,14 @@ class RedirectCacheIntegrationTest {
     @Autowired RedirectService redirectService;
     @Autowired UrlCache urlCache;
     @Autowired StringRedisTemplate redis;
+    @Autowired ApiKeyService apiKeyService;
+
+    private Long ownerId;
+
+    @BeforeEach
+    void createOwner() {
+        ownerId = apiKeyService.create("cache-test").id();
+    }
 
     @Test
     void firstRedirectStoresTheLinkWithATtl() {
@@ -51,7 +58,7 @@ class RedirectCacheIntegrationTest {
         create("cache-race", null);
         redirectService.resolve("cache-race");
 
-        urlService.disable("cache-race");
+        urlService.disable("cache-race", ownerId);
         urlCache.put("cache-race", LONG_URL, null);      // the late write from request A
 
         assertThatThrownBy(() -> redirectService.resolve("cache-race"))
@@ -59,6 +66,6 @@ class RedirectCacheIntegrationTest {
     }
 
     private void create(String alias, Instant expiresAt) {
-        urlService.create(new CreateUrlRequest(LONG_URL, alias, expiresAt));
+        urlService.create(new CreateUrlRequest(LONG_URL, alias, expiresAt), ownerId);
     }
 }

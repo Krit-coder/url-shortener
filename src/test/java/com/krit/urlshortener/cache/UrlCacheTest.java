@@ -21,7 +21,7 @@ class UrlCacheTest {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         when(redis.opsForValue()).thenThrow(new RedisConnectionFailureException("down"));
         AppProperties properties = new AppProperties("http://localhost",
-                new AppProperties.Cache(true, Duration.ofMinutes(10)));
+                new AppProperties.Cache(true, Duration.ofMinutes(10)), null);
         UrlCache cache = new UrlCache(redis, properties, Clock.systemUTC(), new SimpleMeterRegistry());
 
         assertThat(cache.get("demo")).isNull();

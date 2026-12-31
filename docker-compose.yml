@@ -43,6 +43,29 @@ services:
       timeout: 3s
       retries: 5
 
+  # Only with: docker compose --profile app up -d --build
+  # (plain "docker compose up -d" still starts just MySQL and Redis for the IDE)
+  app:
+    profiles: [app]
+    build: .
+    image: urlshortener/app
+    container_name: urlshortener-app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      APP_CACHE_ENABLED: ${APP_CACHE_ENABLED:-true}     # false for the "no cache" load test
+    ports:
+      - "127.0.0.1:8084:8084"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 768m
+
 volumes:
   mysql-data:
   redis-data:
